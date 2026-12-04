@@ -5,7 +5,7 @@ import {
   WorkspaceSplit,
   WorkspaceTabs,
 } from "obsidian";
-import type SearchOpenPlugin from "src/main";
+import type SearchOpenPlugin from "./main";
 
 type ConstructableWorkspaceSplit = new (
   ws: Workspace,
