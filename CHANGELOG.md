@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/hugoh/obsidian-search-open/compare/0.3.0...0.3.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** clear bun audit failures ([#28](https://github.com/hugoh/obsidian-search-open/issues/28)) ([315c1a2](https://github.com/hugoh/obsidian-search-open/commit/315c1a2c658eb07ebbe4dff4a56dc4fb9956bf18))
+
 ## [0.3.0](https://github.com/hugoh/obsidian-search-open/compare/0.2.0...0.3.0) (2026-11-28)
 
 
