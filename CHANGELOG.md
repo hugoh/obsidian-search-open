@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/hugoh/obsidian-search-open/compare/0.3.1...0.4.0) (2026-12-13)
+
+
+### Features
+
+* jump between files in the results with Mod+Up/Down ([#36](https://github.com/hugoh/obsidian-search-open/issues/36)) ([007bd1f](https://github.com/hugoh/obsidian-search-open/commit/007bd1f7fc9cb9237f9347010aece7a4403dec25))
+
 ## [0.3.1](https://github.com/hugoh/obsidian-search-open/compare/0.3.0...0.3.1) (2026-12-04)
 
 
