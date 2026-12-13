@@ -27,6 +27,7 @@ declare module "obsidian" {
   interface SearchResultDom {
     focusedItem: SearchResultItem | null;
     setFocusedItem(item: SearchResultItem | null | undefined): void;
+    changeFocusedItem(direction: "forwards" | "backwards"): void;
     resultDomLookup: Map<TFile, SearchResultItem>;
   }
 

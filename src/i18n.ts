@@ -8,6 +8,7 @@ export const strings = {
   cmdSearchGlobally: "Search Obsidian globally",
   cmdSearchGloballyState: "Search Obsidian globally (with last state)",
   instrNavigate: "Navigate",
+  instrNavigateFiles: "Previous/Next File",
   instrCollapse: "Collapse/Expand",
   instrOpenAndClose: "Open File and Close",
   instrOpenNewTab: "Open in New Tab, Keep Open",

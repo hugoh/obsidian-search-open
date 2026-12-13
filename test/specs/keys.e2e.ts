@@ -88,6 +88,32 @@ describe("Search & Open keys", () => {
     await settled({ kind: "file" });
   });
 
+  it("jumps between files with Mod+Down and Mod+Up", async () => {
+    await results();
+    const path = () =>
+      browser.executeObsidian(
+        ({ app }, id) =>
+          app.plugins.plugins[id].modal.searchLeaf.view.dom.focusedItem?.file
+            ?.path,
+        PLUGIN_ID,
+      );
+    const mod = process.platform === "darwin" ? "Command" : "Control";
+    await browser.keys(["ArrowDown"]);
+    await settled({ kind: "file" });
+    const first = await path();
+    await browser.keys([mod, "ArrowDown"]);
+    await settled({ kind: "file" });
+    expect(await path()).not.toBe(first);
+    await browser.keys(["ArrowDown"]);
+    await settled({ kind: "match" });
+    await browser.keys([mod, "ArrowUp"]);
+    await settled({ kind: "file" });
+    await browser.keys([mod, "ArrowUp"]);
+    await browser.waitUntil(async () => (await path()) === first, {
+      timeoutMsg: "Mod+Up did not return to the first file",
+    });
+  });
+
   it("keeps typing n and p when Ctrl is not held", async () => {
     await searchFor("n");
     await browser.keys(["p"]);

@@ -297,6 +297,47 @@ test('a drag that outlives its modal does not close the next one', async () => {
   assert.equal(second.isOpen, true);
 });
 
+// Rows in display order; like Obsidian, moving past either end stays put.
+async function modalWithRows(h, rows, focused) {
+  const modal = await openedModal(h);
+  const dom = {
+    focusedItem: rows[focused] ?? null,
+    setFocusedItem(item) { this.focusedItem = item; },
+    changeFocusedItem(direction) {
+      const next = rows[rows.indexOf(this.focusedItem) + (direction === 'forwards' ? 1 : -1)];
+      if (next) this.focusedItem = next;
+    },
+  };
+  modal.searchLeaf.view.dom = dom;
+  const handlers = [];
+  modal.scope.register = (modifiers, key, handle) => handlers.push({ modifiers, key, handle });
+  modal.registerKeys();
+  const press = (key) => handlers
+    .find((h) => h.key === key && String(h.modifiers) === 'Mod')
+    .handle({ target: modal.searchInput, metaKey: true });
+  return { dom, press };
+}
+
+const fileRows = () => [
+  { file: 'a' }, { id: 'a1' }, { id: 'a2' }, { file: 'b' }, { id: 'b1' },
+];
+
+for (const [name, from, key, to] of [
+  ['Mod+Down goes from a match to the next file', 1, 'ArrowDown', 3],
+  ['Mod+Down with nothing focused goes to the first file', -1, 'ArrowDown', 0],
+  ['Mod+Down in the last file stays put', 4, 'ArrowDown', 4],
+  ['Mod+Up goes from a match to its file', 2, 'ArrowUp', 0],
+  ['Mod+Up goes from a file to the previous file', 3, 'ArrowUp', 0],
+  ['Mod+Up on the first file stays put', 0, 'ArrowUp', 0],
+]) {
+  test(name, async () => {
+    const rows = fileRows();
+    const { dom, press } = await modalWithRows(createHarness(), rows, from);
+    assert.equal(press(key), false);
+    assert.equal(dom.focusedItem, rows[to]);
+  });
+}
+
 function pluginIn(h) {
   const plugin = new h.default(h.app, {});
   Object.assign(plugin, {
