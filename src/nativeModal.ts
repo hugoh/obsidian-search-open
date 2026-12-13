@@ -191,6 +191,7 @@ export class SearchOpenModal extends Modal {
     const s = strings;
     const hints: [key: string, text: string][] = [
       ["↑↓", s.instrNavigate],
+      [Platform.isMacOS ? "⌘↑↓" : "Ctrl+↑↓", s.instrNavigateFiles],
       ["Shift+↑↓", s.instrCollapse],
       ["↵", s.instrOpenAndClose],
       [Platform.isMacOS ? "⌘↵" : "Ctrl+↵", s.instrOpenNewTab],
@@ -303,6 +304,9 @@ export class SearchOpenModal extends Modal {
         return handle(e);
       });
     };
+    // Before the plain arrows, which match any modifier.
+    on(["Mod"], "ArrowDown", () => this.moveToFile("forwards"));
+    on(["Mod"], "ArrowUp", () => this.moveToFile("backwards"));
     on(null, "ArrowDown", (e) => this.moveDown(e));
     on(null, "ArrowUp", (e) => this.moveUp(e));
     on(["Ctrl"], "n", (e) => {
@@ -359,6 +363,21 @@ export class SearchOpenModal extends Modal {
     view.onKeyArrowUpInFocus(e);
     this.focusSearchInput();
     this.debouncedAutoPreview();
+  }
+
+  /** Steps over match rows to a file row; stays put if there is none. */
+  private moveToFile(direction: "forwards" | "backwards") {
+    const { dom } = this.searchView;
+    const start = dom.focusedItem;
+    let previous: typeof start;
+    do {
+      previous = dom.focusedItem;
+      dom.changeFocusedItem(direction);
+    } while (dom.focusedItem !== previous && !dom.focusedItem?.file);
+    if (!dom.focusedItem?.file) dom.setFocusedItem(start);
+    this.focusSearchInput();
+    this.debouncedAutoPreview();
+    return false;
   }
 
   private openFocused(e: KeyboardEvent) {

@@ -42,6 +42,7 @@ BRAT also keeps the plugin up to date.
     - `Search Obsidian globally (with last state)`: reopens with the last query and the cursor where you left it, for 30 seconds after each search.
 2. **When the cursor is in the search box**:
     - Use the up and down arrow keys (or Ctrl+N and Ctrl+P) to move between results; after a short pause (150 ms) the selected result is previewed on the right;
+    - Press Ctrl+Down (Cmd+Down on macOS) to jump to the next file, and Ctrl+Up (Cmd+Up) to go back to the current file's name, then to the files before it;
     - With a result selected, hold Shift and press up or down to expand the results above or below it; on a file name, collapse the results under it;
     - With a result selected:
         - Press Enter to open the file and close the popup;
