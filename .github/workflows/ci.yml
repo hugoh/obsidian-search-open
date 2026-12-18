@@ -20,6 +20,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # e2e tests the plugin, so a PR that only touches workflows or docs skips it.
+  changes:
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!.github/**'
+              - '!**/*.md'
+
   hk:
     uses: hugoh/gh-workflows/.github/workflows/hk.yml@ceb93b2ed38d0534d90ed8c37d7b3cb5bee2493a # v1.43.0
     permissions:
@@ -30,6 +50,8 @@ jobs:
       pre-hk: bun install --frozen-lockfile
 
   e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
@@ -58,7 +80,7 @@ jobs:
 
   ci-gate:
     if: always()
-    needs: [hk, e2e]
+    needs: [changes, hk, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -66,32 +88,17 @@ jobs:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
+          allowed-skips: e2e
 
   release-please:
     needs: ci-gate
     if: github.event_name == 'push'
-    concurrency:
-      group: release
-      cancel-in-progress: false
-    timeout-minutes: 10
-    runs-on: ubuntu-latest
     permissions: {}
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-    steps:
-      # An app token, not GITHUB_TOKEN, so the release PR triggers the required CI checks.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
-        id: release
-        with:
-          token: ${{ steps.app-token.outputs.token }}
+    uses: hugoh/gh-workflows/.github/workflows/release-please.yml@5d67a675e00bfbfef49625160aac361849a554e3 # v1.45.0
+    with:
+      client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   publish:
     needs: release-please
