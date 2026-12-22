@@ -231,8 +231,7 @@ Fixes made after the plugin was narrowed:
   `RECENT_FILES_VERSION` in `test/wdio.conf.mts`). A repo-local Renovate custom manager in
   `.renovaterc.json` reads that constant and bumps it from the plugin's GitHub releases.
 - Package manager is bun and tools are pinned with mise (copied from Search Jump).
-  Releases go through release-please and need the GitHub App secrets described in
-  `CONTRIBUTING.md`.
+  Every releasable merge to `main` ships, as described in `CONTRIBUTING.md`.
 - `main.js` is allow-listed in gitleaks (generated bundle, a tokenizer table looked like
   a key).
 
