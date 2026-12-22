@@ -43,17 +43,6 @@ copies the project in, installs dependencies for Linux and keeps its own downloa
 
 ## Releasing
 
-Obsidian requires the release tag to equal `manifest.json`'s `version` (with no
-`v` prefix), and it reads that version from the default branch. Releases are
-driven by [release-please](https://github.com/googleapis/release-please) from
-Conventional Commits: it keeps a release PR that bumps `manifest.json` and
-`package.json`. Merging it tags the release and opens a draft. In
-`.github/workflows/ci.yml`, the `build` job then builds with a frozen lockfile
-and runs the tests and lint. The `publish` job attests `main.js`,
-`manifest.json` and `styles.css`, attaches all three, and only then publishes
-the draft, so Obsidian never sees a version without assets. They are separate so
-that no dependency runs in the job that can sign.
+Obsidian requires the release tag to equal `manifest.json`'s `version` (with no `v` prefix), and it reads that version from the default branch. Merging a `feat`, `fix`, `perf` or breaking change into `main` releases it. In `.github/workflows/ci.yml`, `version` picks the number, `build` builds the assets, `tag` commits `manifest.json` and `package.json` and tags that commit, and `publish` attests and uploads `main.js`, `manifest.json`, `styles.css`. They are separate so that no dependency runs in a job that can push or sign.
 
-The workflow needs a GitHub App (so the release PR triggers CI): set the
-repository variable `RELEASE_APP_CLIENT_ID` and the secret
-`RELEASE_APP_PRIVATE_KEY`.
+`tag` uses the `release` environment, limited to `main`, and its secret `OBSIDIAN_RELEASE_PRIVATE_KEY`, the key of the app allowed to push there.
