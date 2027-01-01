@@ -19,13 +19,17 @@ import {
 async function searchFor(query: string): Promise<void> {
   await openSearch();
   await browser.$(INPUT).setValue(query);
-  // It slides in, and a tap would miss a moving row.
+  // It slides in from below the screen, and a tap would miss a moving row.
   let last: number | undefined;
-  await browser.waitUntil(async () => {
-    const previous = last;
-    last = await browser.$(MODAL).getLocation("y");
-    return last === previous;
-  });
+  await browser.waitUntil(
+    async () => {
+      const previous = last;
+      last = await browser.$(INPUT).getLocation("y");
+      const height = await browser.execute(() => window.innerHeight);
+      return last === previous && last < height;
+    },
+    { timeoutMsg: "the search never came to rest on the screen" },
+  );
 }
 
 describe("On mobile", () => {
