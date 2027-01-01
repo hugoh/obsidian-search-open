@@ -10,6 +10,11 @@ const RECENT_FILES_VERSION = "1.7.10";
 // Obsidian's emulation of its mobile app, with the specs written for it.
 const mobile = Boolean(env.E2E_MOBILE);
 
+// `bun run screenshot`, in a vault of its own.
+const screenshot = Boolean(env.SCREENSHOT);
+
+const specs = mobile ? "./specs/mobile/*.e2e.ts" : "./specs/*.e2e.ts";
+
 const versions = await parseObsidianVersions(
   env.OBSIDIAN_VERSIONS ?? "latest/latest",
   { cacheDir },
@@ -18,7 +23,7 @@ const versions = await parseObsidianVersions(
 export const config: WebdriverIO.Config = {
   runner: "local",
   framework: "mocha",
-  specs: [mobile ? "./specs/mobile/*.e2e.ts" : "./specs/*.e2e.ts"],
+  specs: [screenshot ? "./screenshot.ts" : specs],
   maxInstances: Number(env.WDIO_MAX_INSTANCES ?? 1),
   capabilities: versions.map<WebdriverIO.Capabilities>(
     ([appVersion, installerVersion]) => ({
@@ -35,7 +40,10 @@ export const config: WebdriverIO.Config = {
             enabled: false,
           },
         ],
-        vault: path.resolve("test/vaults/simple"),
+        vault: path.resolve(
+          "test/vaults",
+          screenshot ? "screenshot" : "simple",
+        ),
       },
       ...(mobile && {
         "goog:chromeOptions": {

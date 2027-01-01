@@ -4,6 +4,8 @@ Search your [Obsidian](https://obsidian.md) vault in a floating window, preview 
 
 It uses Obsidian's own search, so the query syntax, ranking and options are the ones you know. Looking around changes nothing: until you open a file, your tabs, recent files and closed-tab history stay as they were.
 
+![The search window: results on the left, a preview of the selected match on the right](media/screenshot.png)
+
 ## Use
 
 Two commands, and an icon in the ribbon:

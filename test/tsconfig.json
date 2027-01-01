@@ -3,5 +3,10 @@
   "compilerOptions": {
     "types": ["node", "mocha", "@wdio/globals/types", "wdio-obsidian-service"]
   },
-  "include": ["specs", "*.mts", "../src/obsidian-internals.d.ts"]
+  "include": [
+    "specs",
+    "screenshot.ts",
+    "*.mts",
+    "../src/obsidian-internals.d.ts"
+  ]
 }

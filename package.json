@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && node esbuild.config.mjs",
     "test": "bun test",
     "test:e2e": "bun run build && wdio run ./test/wdio.conf.mts",
+    "screenshot": "bun run build && SCREENSHOT=1 wdio run ./test/wdio.conf.mts",
     "test:e2e:container": "bash scripts/e2e-container.sh",
     "lint": "eslint --max-warnings 0 .",
     "lint:unresolved-types": "node scripts/lint-without-moment.mjs",
