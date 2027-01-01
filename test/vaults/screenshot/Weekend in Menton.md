@@ -1,0 +1,2 @@
+- The lemon festival runs for two weeks in February
+- Book the train along the coast

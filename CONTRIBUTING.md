@@ -9,6 +9,7 @@ bun run dev                 # rebuild main.js on change
 bun run test                # unit tests
 bun run test:e2e            # the plugin in a real Obsidian, which takes over the screen
 bun run test:e2e:container  # the same, in a Linux container
+bun run screenshot          # retake media/screenshot.png for the README
 hk check --all              # everything CI checks, except the end-to-end tests
 ```
 
