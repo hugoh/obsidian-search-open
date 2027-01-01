@@ -1,0 +1,4 @@
+# Prose is not hard-wrapped. The test vaults hold notes as Obsidian users write them.
+[global]
+exclude = ["test/vaults"]
+disable = ["MD013"]

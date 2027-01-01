@@ -1,0 +1,78 @@
+.search-open {
+  --search-open-pane-width: 700px;
+  container-type: inline-size;
+  width: min(var(--search-open-pane-width), 100vw - var(--size-4-8));
+  max-width: none;
+  height: 75vh;
+  max-height: 850px;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-open.mod-preview {
+  --search-open-pane-width: 1200px;
+}
+
+.search-open .modal-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--size-4-2);
+}
+
+.search-open-results,
+.search-open-preview {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 2px solid transparent;
+}
+
+.search-open.mod-preview .search-open-results:focus-within,
+.search-open-preview:focus-within {
+  border-top-color: var(--interactive-accent);
+}
+
+.search-open:not(.mod-preview) .search-open-preview {
+  display: none;
+}
+
+.search-open .view-header {
+  display: none;
+}
+
+/* Obsidian marks the selected result only in the active tab. */
+.search-open-results .has-focus > .search-result-file-title,
+.search-open-results .search-result-file-match.has-focus {
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 var(--input-border-width-focus)
+    var(--background-modifier-border-focus);
+}
+
+.search-open-preview .view-content {
+  height: 100%;
+}
+
+.search-open-no-preview {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.is-phone .search-open {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+@container (max-width: 650px) {
+  .search-open .modal-content {
+    flex-direction: column;
+  }
+}
+
+::highlight(search-open-match) {
+  background-color: var(--highlight-background);
+}

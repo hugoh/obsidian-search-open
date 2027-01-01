@@ -1,0 +1,26 @@
+---
+# Finds advisories published since the dependencies last changed; ci.yml audits
+# the pull requests that change them.
+name: audit
+
+on: # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: hugoh/gh-workflows/setup@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+
+      - run: hk check --all --profile audit --step audit

@@ -1,0 +1,74 @@
+amends "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Builtins.pkl"
+import "package://github.com/hugoh/hk-config/releases/download/v3.8.3/hk-config@3.8.3#/base.pkl" as Base
+
+min_hk_version = Base.min_hk_version
+
+local common = new Mapping<String, Step> {
+    ...Base.base
+}
+
+// Behind a profile, as a new advisory must not fail an unrelated change: ci.yml
+// enables it when dependencies change, and audit.yml every week.
+local audit = new Step {
+    glob = List("package.json", "bun.lock")
+    check = "bun audit"
+}
+
+local linters = (common) {
+    // eslint-plugin-obsidianmd: the same rules the community-plugin review applies
+    ["obsidian_lint"] {
+        glob = List("src/**/*.ts", "test/**/*.ts", "manifest.json", "eslint.config.mjs", "package.json")
+        check = "bun run lint"
+    }
+    ["obsidian_lint_unresolved_types"] {
+        glob = List("src/**/*.ts")
+        check = "bun run lint:unresolved-types"
+        // It hides a package that the other steps need.
+        exclusive = true
+    }
+    ["audit"] = (audit) {
+        profiles = List("audit")
+    }
+    // unused files, exports and dependencies; see knip.json
+    ["knip"] {
+        glob = List("src/**/*.ts", "test/**/*.ts", "scripts/**", "knip.json", "package.json", "bun.lock")
+        check = "bun run knip"
+    }
+    ["typecheck"] {
+        glob = List("**/*.ts", "**/*.mts", "tsconfig*.json", "test/tsconfig.json")
+        check = "bun run typecheck"
+    }
+    ["test"] {
+        glob = List("src/**/*.ts")
+        check = "bun run test"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = (linters) {
+            ["audit"] = audit
+        }
+    }
+    ["pre-push"] {
+        steps = (linters) {
+            ...Base.pre_push
+            ["audit"] = audit
+        }
+    }
+    ["check"] {
+        steps = linters
+    }
+    ["fix"] {
+        fix = true
+        steps = linters
+    }
+    ["commit-msg"] {
+        steps = new Mapping<String, Step> {
+            ...Base.commit_msg
+        }
+    }
+}

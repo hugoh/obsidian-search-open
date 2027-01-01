@@ -1,0 +1,207 @@
+---
+# Every push to main with a releasable commit is a release, without a release PR.
+# Obsidian reads the version from manifest.json on the default branch and needs an
+# unprefixed tag equal to it: `tag` pushes both, `publish` follows with the build.
+name: ci
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # e2e tests the plugin, so a PR that only touches workflows, docs or lint tools skips it.
+  changes:
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code }}
+      deps: ${{ steps.filter.outputs.deps }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!.github/**'
+              - '!**/*.md'
+              - '!hk.pkl'
+              - '!.config/mise/conf.d/lint.toml'
+              - '!.{gitleaks,rumdl,ryl,typos}.toml'
+              - '!biome.json'
+            # one pattern: `every` wants a file to match all of a filter's patterns
+            deps:
+              - '{package.json,bun.lock}'
+
+  hk:
+    needs: changes
+    uses: hugoh/gh-workflows/.github/workflows/hk.yml@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+    permissions:
+      contents: read
+      packages: read
+      statuses: write
+    with:
+      pre-hk: bun install --frozen-lockfile
+      extra-profile: ${{ needs.changes.outputs.deps == 'true' && 'audit' || '' }}
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mobile: ["", "1"]
+    permissions:
+      contents: read
+    steps:
+      - uses: hugoh/gh-workflows/setup@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+        with:
+          apt-packages: xvfb herbstluftwm
+
+      - run: bun install --frozen-lockfile
+
+      # Obsidian needs a display and a window manager.
+      - name: Start virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x1024x24 +extension GLX -noreset &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          sleep 1
+          DISPLAY=:99 herbstluftwm &
+          sleep 1
+
+      - run: bun run test:e2e
+        env:
+          WDIO_MAX_INSTANCES: 1
+          E2E_MOBILE: ${{ matrix.mobile }}
+
+  ci-gate:
+    if: always()
+    needs: [changes, hk, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
+          allowed-skips: e2e
+
+  version:
+    needs: ci-gate
+    # Nothing is released while the repository is private.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: hugoh/gh-workflows/setup@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+        with:
+          fetch-depth: 0
+
+      - id: release
+        uses: hugoh/gh-workflows/obsidian-release@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+
+  build:
+    needs: version
+    if: needs.version.outputs.version != ''
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: hugoh/gh-workflows/setup@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+
+      - uses: hugoh/gh-workflows/obsidian-release@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+        with:
+          version: ${{ needs.version.outputs.version }}
+
+      # No tests or lint here: their dependencies could rewrite what gets
+      # published. `hk` ran both on this commit, and `version` waits for it.
+      - name: Build
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
+          retention-days: 1
+
+  # Runs no code from the repository or its dependencies: this job holds the key
+  # of an app that can push to main.
+  tag:
+    needs: [version, build]
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    environment: release
+    permissions: {}
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: Iv23li7ljf7KKkVGO8RY
+          private-key: ${{ secrets.OBSIDIAN_RELEASE_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hugoh/gh-workflows/obsidian-release@c5403d877306a7a5900786c61f2a9be50347ab08 # v1.58.2
+        with:
+          version: ${{ needs.version.outputs.version }}
+          push-token: ${{ steps.app-token.outputs.token }}
+
+  # Runs no code from the repository or its dependencies: this job can sign files as this plugin.
+  publish:
+    needs: [version, tag]
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: plugin
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            plugin/main.js
+            plugin/manifest.json
+            plugin/styles.css
+
+      - name: Publish the release with its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.version }}
+        run: >-
+          gh release create "$TAG" plugin/main.js plugin/manifest.json plugin/styles.css
+          --verify-tag --title "$TAG" --generate-notes --latest

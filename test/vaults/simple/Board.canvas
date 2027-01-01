@@ -1,0 +1,1 @@
+{"nodes": [{"id": "far", "type": "text", "text": "Nothing here", "x": -2000, "y": -2000, "width": 250, "height": 60}, {"id": "card", "type": "text", "text": "A quince card", "x": 2000, "y": 2000, "width": 250, "height": 60}], "edges": []}
