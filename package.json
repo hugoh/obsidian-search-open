@@ -1,6 +1,6 @@
 {
   "name": "search-open",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Search your vault in a floating window, preview the matches, and open the one you want.",
   "private": true,
   "license": "GPL-3.0-only",

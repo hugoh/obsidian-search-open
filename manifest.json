@@ -1,7 +1,7 @@
 {
   "id": "search-open",
   "name": "Search & Open",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "minAppVersion": "1.16.2",
   "description": "Search your vault in a floating window, preview the matches, and open the one you want.",
   "author": "Hugo Haas",
